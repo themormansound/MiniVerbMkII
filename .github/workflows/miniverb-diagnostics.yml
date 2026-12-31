@@ -1,0 +1,36 @@
+name: MiniVerb stereo diagnostics
+on:
+  push:
+    paths:
+      - 'Software/Diagnostics/**'
+      - '.github/workflows/miniverb-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Software/Diagnostics
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+      - name: Fetch and build libDaisy
+        run: |
+          git clone --branch v9.0.0 --depth 1 --recurse-submodules https://github.com/daisyaudio/libDaisy.git deps/libDaisy
+          make -C deps/libDaisy -j2
+      - name: Build diagnostic firmware
+        run: make -j2
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniVerbStereoTest-QSPI
+          path: |
+            Software/Diagnostics/build/MiniVerbStereoTest.bin
+            Software/Diagnostics/build/MiniVerbStereoTest.elf
+            Software/Diagnostics/build/MiniVerbStereoTest.map
+          if-no-files-found: error
