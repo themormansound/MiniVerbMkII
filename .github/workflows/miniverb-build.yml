@@ -1,0 +1,41 @@
+name: MiniVerb MkII firmware
+on:
+  push:
+    paths:
+      - 'Software/MkII/**'
+      - '.github/workflows/miniverb-build.yml'
+  pull_request:
+    paths:
+      - 'Software/MkII/**'
+      - '.github/workflows/miniverb-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Software/MkII
+    steps:
+      - uses: actions/checkout@v4
+      - name: Host DSP test
+        run: bash tests/run.sh
+      - name: Install ARM toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+      - name: Fetch and build libDaisy
+        run: |
+          git clone --branch v9.0.0 --depth 1 --recurse-submodules https://github.com/daisyaudio/libDaisy.git deps/libDaisy
+          make -C deps/libDaisy -j2
+      - name: Build QSPI firmware
+        run: make -j2
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: MiniVerbMkII-QSPI
+          path: |
+            Software/MkII/build/MiniVerbMkII.bin
+            Software/MkII/build/MiniVerbMkII.elf
+            Software/MkII/build/MiniVerbMkII.map
